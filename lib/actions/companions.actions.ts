@@ -30,20 +30,34 @@ export const getAllCompanions = async ({limit = 10, page = 1, subject, topic,}: 
 
     query = query.range((page-1) * limit, page * limit - 1);
 
-    const {data : companions, error} = await query;
+    try {
+        const {data : companions, error} = await query;
 
-    if(error) throw new Error(error?.message)
+        if(error) {
+            console.error("getAllCompanions failed:", error.message);
+            return [];
+        }
 
-    return companions
+        return companions ?? [];
+    } catch (err) {
+        // e.g. database unreachable (paused Supabase project) — render empty state instead of crashing
+        console.error("getAllCompanions failed:", err);
+        return [];
+    }
 }
 
 export const getCompanion = async (id : string)=> {
     const supabase = createSupabaseClient();
 
-    const {data, error} = await supabase.from("companions").select().eq("id",id);
-    if(error) console.log(error)
+    try {
+        const {data, error} = await supabase.from("companions").select().eq("id",id);
+        if(error) console.error("getCompanion failed:", error.message)
 
-    return data && data.length > 0 ? data[0] : null;
+        return data && data.length > 0 ? data[0] : null;
+    } catch (err) {
+        console.error("getCompanion failed:", err);
+        return null;
+    }
 }
 
 export const addToSessionHistory = async (companionId : string) => {
@@ -63,40 +77,64 @@ export const addToSessionHistory = async (companionId : string) => {
 export const getRecentSessions = async (limit=10)=> {
     const supabase = createSupabaseClient();
 
-    const {data, error} = await  supabase.from("session_history")
-    .select(`companion_id (*)`)
-    .order("created_at", {ascending : false})
-    .limit(limit); 
+    try {
+        const {data, error} = await  supabase.from("session_history")
+        .select(`companion_id (*)`)
+        .order("created_at", {ascending : false})
+        .limit(limit);
 
-    if(error) throw new Error(error?.message);
+        if(error) {
+            console.error("getRecentSessions failed:", error.message);
+            return [];
+        }
 
-    return data.map((companions) => companions);
+        return (data ?? []).map((companions) => companions);
+    } catch (err) {
+        console.error("getRecentSessions failed:", err);
+        return [];
+    }
 }
 export const getUserSessions = async (userId:string ,limit=10)=> {
     const supabase = createSupabaseClient();
 
-    const {data, error} = await  supabase.from("session_history")
-    .select(`companion_id (*)`)
-    .order("created_at", {ascending : false})
-    .eq("user_id", userId)
-    .limit(limit); 
+    try {
+        const {data, error} = await  supabase.from("session_history")
+        .select(`companion_id (*)`)
+        .order("created_at", {ascending : false})
+        .eq("user_id", userId)
+        .limit(limit);
 
-    if(error) throw new Error(error?.message);
+        if(error) {
+            console.error("getUserSessions failed:", error.message);
+            return [];
+        }
 
-      return data.map(({ companion_id }) => companion_id);
+        return (data ?? []).map(({ companion_id }) => companion_id);
+    } catch (err) {
+        console.error("getUserSessions failed:", err);
+        return [];
+    }
 }
 
 
 export const getUserCompanions = async (userId:string)=> {
     const supabase = createSupabaseClient();
 
-    const {data, error} = await  supabase.from("companions")
-    .select()
-    .eq("author", userId)
+    try {
+        const {data, error} = await  supabase.from("companions")
+        .select()
+        .eq("author", userId)
 
-    if(error) throw new Error(error?.message);
+        if(error) {
+            console.error("getUserCompanions failed:", error.message);
+            return [];
+        }
 
-    return data;
+        return data ?? [];
+    } catch (err) {
+        console.error("getUserCompanions failed:", err);
+        return [];
+    }
 }
 
 export const newCompanionPermission = async () => {

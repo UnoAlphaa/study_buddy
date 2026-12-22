@@ -16,6 +16,11 @@ const Page = async () => {
      <h1 className="text-2xl underline">Popular Companions</h1>
      <section className="home-section">
 
+        {companions.length === 0 && (
+          <p className="text-base text-muted-foreground">
+            No companions to show right now — check back soon, or create your own companion to get started.
+          </p>
+        )}
         {
           companions.map(({id,name,topic,subject,duration})=>(
             <CompanionCard 
